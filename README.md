@@ -4,7 +4,7 @@
 
 本模组受《塞尔达传说：旷野之息》的望远镜标点启发：手持原版望远镜观察，瞄准目标并按下标点键，即可在视线落点创建航点。除已加载的原版地形外，还支持通过可选的 Voxy 或 Distant Horizons 查询远距离 LOD。
 
-当前版本：**1.2.1**，面向 **Minecraft 1.21.1 / NeoForge**。
+当前版本：**1.2.2**，面向 **Minecraft 1.21.1 / NeoForge**。
 
 ## 功能
 
@@ -15,6 +15,7 @@
 - 两者都不安装时仍可正常使用原版近处标点。
 - 可标记/取消标记已加载的存活生物，并显示发光和准星反馈。
 - 望远镜滚轮缩放与中键自动缩放。
+- 与其他模组的 FOV 缩放共存：不使用本模组望远镜时不覆盖其瞄准/开镜视野。
 - 游戏内配置自动创建的航点为“目的地”或“临时”类型。
 - Just Zoom 共存适配：使用本模组望远镜时忽略 Just Zoom，退出后按需交还。
 - 完整的中英文配置界面翻译。
@@ -34,7 +35,7 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 ## 安装
 
 1. 为 Minecraft 1.21.1 安装 NeoForge 和 Xaero's Minimap。
-2. 将 `point_your_destination-1.2.1.jar` 放入整合包的 `mods` 目录。
+2. 将 `point_your_destination-1.2.2.jar` 放入整合包的 `mods` 目录。
 3. 如需远距离标点，安装 Voxy（及其 Roxy 桥接）或 Distant Horizons。
 4. 重启游戏。可在 `Mods → Point Your Destination → Config` 中调整设置。
 
@@ -107,6 +108,9 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 **有实时测距/坐标 HUD 吗？**
 1.2.x 不包含。Voxy 射线虽快，但持续 HUD 需要不断查询并复制 LOD 快照，会增加常态 CPU 与内存分配开销，因此本版未实装。
 
+**会影响其他模组的右键瞄准、枪械开镜或缩放吗？**
+不会。本模组只在使用原版望远镜期间及自己的关镜收尾阶段管理 FOV；没拿望远镜时不会把其他模组降低的 FOV 强制改回常态，也不会拦截它们的滚轮或鼠标灵敏度。
+
 ## 从源码构建与测试
 
 需要 Java 21。构建由 NeoForge ModDevGradle 配置：
@@ -125,7 +129,7 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 
 ## English quick start
 
-**Point Your Destination! 1.2.1** adds spyglass waypoint marking for Minecraft 1.21.1 / NeoForge with optional Voxy or Distant Horizons LOD lookup. Xaero's Minimap is required.
+**Point Your Destination! 1.2.2** adds spyglass waypoint marking for Minecraft 1.21.1 / NeoForge with optional Voxy or Distant Horizons LOD lookup. Xaero's Minimap is required.
 
 1. Install the jar in `mods` with Xaero's Minimap, plus optional Voxy/Roxy or Distant Horizons.
 2. Hold right-click with a vanilla spyglass, aim, and left-click (the configurable mark key) to create a Xaero waypoint.

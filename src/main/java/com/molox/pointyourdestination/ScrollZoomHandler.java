@@ -193,11 +193,10 @@ public class ScrollZoomHandler {
                 } else {
                     event.setFOV(closingFov);
                 }
-            } else {
-                if (event.getFOV() < baseFov * 0.99) {
-                    event.setFOV(baseFov);
-                }
             }
+            // Outside our own spyglass use and its closing transition, leave
+            // FOV alone. Other mods may legitimately lower it for right-click
+            // aiming, weapon scopes or their own zoom keys.
             return;
         }
 
