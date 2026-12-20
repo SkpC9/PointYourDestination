@@ -1,10 +1,28 @@
 package com.molox.pointyourdestination;
 
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.TranslatableEnum;
 
 public class Config {
+    public enum WaypointType implements TranslatableEnum {
+        DESTINATION,
+        TEMPORARY;
+
+        @Override
+        public Component getTranslatedName() {
+            return switch (this) {
+                case DESTINATION -> Component.translatable(
+                        "point_your_destination.configuration.waypointType.destination");
+                case TEMPORARY -> Component.translatable(
+                        "point_your_destination.configuration.waypointType.temporary");
+            };
+        }
+    }
+
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.EnumValue<WaypointType> WAYPOINT_TYPE;
     public static final ModConfigSpec.DoubleValue SOUND_VOLUME;
     public static final ModConfigSpec.BooleanValue ANIMATION_ENABLED;
     public static final ModConfigSpec.BooleanValue ENTITY_MARK_ENABLED;
@@ -13,6 +31,11 @@ public class Config {
     public static final ModConfigSpec.DoubleValue SCROLL_ZOOM_MAX;
 
     static {
+        BUILDER.comment("Waypoint Settings");
+        WAYPOINT_TYPE = BUILDER
+                .comment("Type of the waypoints created by this mod. DESTINATION is a normal saved destination; TEMPORARY is session-only and easier to clear in Xaero's Minimap. Default: DESTINATION")
+                .defineEnum("waypointType", WaypointType.DESTINATION);
+
         BUILDER.comment("Sound Settings");
         SOUND_VOLUME = BUILDER
                 .comment("Volume of the waypoint placement sound. Range: 0.0 to 1.0")

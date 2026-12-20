@@ -10,9 +10,9 @@ authors="MoloX"
 logoFile = "logo.png"
 description='''
 可以让你用望远镜在地图上标记兴趣点，
-同时支持在Distant Horizons的远距离LOD区块标记兴趣点。
+可选使用Voxy或Distant Horizons查询远距离LOD地形。
 Allows you to use a spyglass to mark locations on your map,
-and also supports marking waypoints within Distant Horizons' LOD chunks.
+with optional Voxy or Distant Horizons LOD lookup.
 '''
 
 [[dependencies.${mod_id}]]
@@ -31,10 +31,17 @@ side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="distanthorizons"
-type="required"
+type="optional"
 versionRange="*"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="voxy"
+type="optional"
+versionRange="*"
+ordering="NONE"
+side="CLIENT"
 
 [[dependencies.${mod_id}]]
 modId="xaerominimap"

@@ -6,5 +6,22 @@
   "key.point_your_destination.mark_waypoint": "标记航点",
   "point_your_destination.zoom.level": "缩放：%.1f 倍",
   "key.point_your_destination.auto_zoom": "自动缩放",
-  "point_your_destination.message.entity_marked": "已标记生物"
+  "point_your_destination.message.entity_marked": "已标记生物",
+  "point_your_destination.configuration.title": "目之所及 — 配置",
+  "point_your_destination.configuration.waypointType": "自动航点类型",
+  "point_your_destination.configuration.waypointType.tooltip": "本模组自动创建的航点类型。目的地：常规的持久目的地，会保存到世界；临时：仅当前游戏会话有效，更方便在 Xaero 地图中清理。修改后对新创建的航点生效。",
+  "point_your_destination.configuration.waypointType.destination": "目的地",
+  "point_your_destination.configuration.waypointType.temporary": "临时",
+  "point_your_destination.configuration.soundVolume": "标点音量",
+  "point_your_destination.configuration.soundVolume.tooltip": "放置航点时播放声音的音量（0.0–1.0）。",
+  "point_your_destination.configuration.animationEnabled": "准星动画",
+  "point_your_destination.configuration.animationEnabled.tooltip": "放置航点时是否播放准星动画。",
+  "point_your_destination.configuration.scrollZoomEnabled": "滚轮缩放",
+  "point_your_destination.configuration.scrollZoomEnabled.tooltip": "使用望远镜时是否允许用滚轮调整缩放倍率。",
+  "point_your_destination.configuration.scrollZoomMin": "最小缩放倍率",
+  "point_your_destination.configuration.scrollZoomMin.tooltip": "望远镜滚轮缩放的最小倍率（至少为 1）。",
+  "point_your_destination.configuration.scrollZoomMax": "最大缩放倍率",
+  "point_your_destination.configuration.scrollZoomMax.tooltip": "望远镜滚轮缩放的最大倍率（最大为 64，且不能小于最小倍率）。",
+  "point_your_destination.configuration.entityMarkEnabled": "标记生物",
+  "point_your_destination.configuration.entityMarkEnabled.tooltip": "用望远镜瞄准生物并按标点键时，是否为其添加发光标记。"
 }

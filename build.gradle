@@ -83,7 +83,7 @@ configurations {
 }
 
 dependencies {
-    implementation "curse.maven:distant-horizons-508933:8037637"
+    compileOnly "curse.maven:distant-horizons-508933:8037637"
     implementation "curse.maven:xaeros-minimap-263420:8046966"
 }
 
@@ -128,4 +128,16 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+tasks.register('voxyTraversalSelfTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free synthetic checks for Voxy LOD ray traversal.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.molox.pointyourdestination.VoxyRayTraversalSelfTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('voxyTraversalSelfTest')
 }

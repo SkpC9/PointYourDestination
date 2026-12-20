@@ -6,5 +6,22 @@
   "key.point_your_destination.mark_waypoint": "Mark Waypoint",
   "point_your_destination.zoom.level": "Zoom: %.1fx",
   "key.point_your_destination.auto_zoom": "Auto Zoom",
-  "point_your_destination.message.entity_marked": "Entity marked"
+  "point_your_destination.message.entity_marked": "Entity marked",
+  "point_your_destination.configuration.title": "Point Your Destination — Configuration",
+  "point_your_destination.configuration.waypointType": "Automatic Waypoint Type",
+  "point_your_destination.configuration.waypointType.tooltip": "Type of the waypoints created by this mod. Destination is a normal saved destination. Temporary is session-only and easier to clear in Xaero's Minimap. Changes apply to newly created waypoints.",
+  "point_your_destination.configuration.waypointType.destination": "Destination",
+  "point_your_destination.configuration.waypointType.temporary": "Temporary",
+  "point_your_destination.configuration.soundVolume": "Waypoint Sound Volume",
+  "point_your_destination.configuration.soundVolume.tooltip": "Volume of the sound played when a waypoint is placed (0.0–1.0).",
+  "point_your_destination.configuration.animationEnabled": "Crosshair Animation",
+  "point_your_destination.configuration.animationEnabled.tooltip": "Whether to play the crosshair animation when placing a waypoint.",
+  "point_your_destination.configuration.scrollZoomEnabled": "Scroll Zoom",
+  "point_your_destination.configuration.scrollZoomEnabled.tooltip": "Whether the scroll wheel can adjust spyglass zoom.",
+  "point_your_destination.configuration.scrollZoomMin": "Minimum Zoom",
+  "point_your_destination.configuration.scrollZoomMin.tooltip": "Minimum spyglass scroll-zoom multiplier (at least 1).",
+  "point_your_destination.configuration.scrollZoomMax": "Maximum Zoom",
+  "point_your_destination.configuration.scrollZoomMax.tooltip": "Maximum spyglass scroll-zoom multiplier (at most 64 and not below the minimum).",
+  "point_your_destination.configuration.entityMarkEnabled": "Entity Marking",
+  "point_your_destination.configuration.entityMarkEnabled.tooltip": "Whether aiming at a mob with the spyglass and pressing the mark key gives it a glowing outline."
 }
