@@ -4,7 +4,7 @@
 
 本模组受《塞尔达传说：旷野之息》的望远镜标点启发：手持原版望远镜观察，瞄准目标并按下标点键，即可在视线落点创建航点。除已加载的原版地形外，还支持通过可选的 Voxy 或 Distant Horizons 查询远距离 LOD。
 
-当前版本：**1.2.2**，面向 **Minecraft 1.21.1 / NeoForge**。
+当前版本：**1.2.3**，面向 **Minecraft 1.21.1 / NeoForge**。
 
 ## 功能
 
@@ -16,6 +16,7 @@
 - 可标记/取消标记已加载的存活生物，并显示发光和准星反馈。
 - 望远镜滚轮缩放与中键自动缩放。
 - 与其他模组的 FOV 缩放共存：不使用本模组望远镜时不覆盖其瞄准/开镜视野。
+- 与迅捷、疾跑、创造模式飞行等玩家 FOV 变化平滑衔接：开镜和关镜恢复都跟随当前有效 FOV，不再在恢复末尾跳变。
 - 游戏内配置自动创建的航点为“目的地”或“临时”类型。
 - Just Zoom 共存适配：使用本模组望远镜时忽略 Just Zoom，退出后按需交还。
 - 完整的中英文配置界面翻译。
@@ -35,7 +36,7 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 ## 安装
 
 1. 为 Minecraft 1.21.1 安装 NeoForge 和 Xaero's Minimap。
-2. 将 `point_your_destination-1.2.2.jar` 放入整合包的 `mods` 目录。
+2. 将 `point_your_destination-1.2.3.jar` 放入整合包的 `mods` 目录。
 3. 如需远距离标点，安装 Voxy（及其 Roxy 桥接）或 Distant Horizons。
 4. 重启游戏。可在 `Mods → Point Your Destination → Config` 中调整设置。
 
@@ -111,6 +112,9 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 **会影响其他模组的右键瞄准、枪械开镜或缩放吗？**
 不会。本模组只在使用原版望远镜期间及自己的关镜收尾阶段管理 FOV；没拿望远镜时不会把其他模组降低的 FOV 强制改回常态，也不会拦截它们的滚轮或鼠标灵敏度。
 
+**为什么喝迅捷药水或创造模式飞行时关闭望远镜不再跳变？**
+原版 FOV 会乘以玩家当前的 FOV 修饰符。1.2.3 起，开镜、关镜恢复和中键自动缩放都以这个“当前有效 FOV”为基准，并像原版一样平滑跟随修饰符变化，因此恢复结束交还原版时不会从配置 FOV 突然跳到迅捷/飞行后的 FOV。
+
 ## 从源码构建与测试
 
 需要 Java 21。构建由 NeoForge ModDevGradle 配置：
@@ -119,7 +123,7 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 ./gradlew build
 ```
 
-`build` 会执行 `voxyTraversalSelfTest`，对与 Minecraft 无关的 Voxy 分层射线算法进行合成测试。游戏内测试需要按上面的前置配置安装客户端和依赖。
+`build` 会执行 `voxyTraversalSelfTest`（与 Minecraft 无关的 Voxy 分层射线算法合成测试）和 `fovRecoverySelfTest`（望远镜关镜 FOV 恢复曲线的合成测试）。游戏内测试需要按上面的前置配置安装客户端和依赖。
 
 ## 许可与致谢
 
@@ -129,7 +133,7 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 
 ## English quick start
 
-**Point Your Destination! 1.2.2** adds spyglass waypoint marking for Minecraft 1.21.1 / NeoForge with optional Voxy or Distant Horizons LOD lookup. Xaero's Minimap is required.
+**Point Your Destination! 1.2.3** adds spyglass waypoint marking for Minecraft 1.21.1 / NeoForge with optional Voxy or Distant Horizons LOD lookup. Xaero's Minimap is required.
 
 1. Install the jar in `mods` with Xaero's Minimap, plus optional Voxy/Roxy or Distant Horizons.
 2. Hold right-click with a vanilla spyglass, aim, and left-click (the configurable mark key) to create a Xaero waypoint.

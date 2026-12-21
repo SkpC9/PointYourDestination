@@ -138,6 +138,15 @@ tasks.register('voxyTraversalSelfTest', JavaExec) {
     mainClass = 'com.molox.pointyourdestination.VoxyRayTraversalSelfTest'
 }
 
+tasks.register('fovRecoverySelfTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free synthetic checks for spyglass closing FOV recovery.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.molox.pointyourdestination.FovRecoverySelfTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('voxyTraversalSelfTest')
+    dependsOn tasks.named('fovRecoverySelfTest')
 }

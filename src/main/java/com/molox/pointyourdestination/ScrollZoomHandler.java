@@ -1,16 +1,22 @@
 package com.molox.pointyourdestination;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Camera;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
@@ -33,18 +39,35 @@ public class ScrollZoomHandler {
     private static boolean isClosingAnimation = false;
     private static double closingFovExcess = 0.0;
     private static long closingLastUpdateTime = -1;
-    private static final double CLOSING_HALF_LIFE_SECONDS = 0.05;
-    private static final double CLOSING_MAX_STEP_SECONDS = 0.05;
-    private static final double CLOSING_FINISHED_DELTA_DEGREES = 0.05;
-    private static final double CLOSING_UNDERLYING_SETTLED_FRACTION = 0.9995;
     private static final long JUST_ZOOM_SETTLE_MS = 750;
     private static boolean justZoomOwnsFov = false;
     private static long justZoomSettleStart = -1;
+
+    // Vanilla's FOV is the configured FOV times the player's FOV modifier
+    // (sprinting, Swiftness, creative flight, bows, other mods' changes).
+    // ComputeFovModifierEvent fires from GameRenderer.tickFov with the final
+    // modifier, already including fovEffectScale. We mirror tickFov's
+    // smoothing here so the resting FOV follows the player's modifier without
+    // snapping, and keeps the last modifier while a spyglass suppresses the
+    // event (isScoping() returns 0.1 before the event is fired).
+    private static float lastFovModifier = 1.0F;
+    private static float smoothedFovModifier = 1.0F;
 
     @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         JustZoomCompat.updateSuppression(mc, isSpyglassZoomActive(mc.player));
+        // tickFov() only runs with a loaded level and while not paused; mirror
+        // that so our smoothed modifier stays in step with GameRenderer's.
+        if (mc.level != null && !mc.isPaused()) {
+            float target = mc.getCameraEntity() instanceof AbstractClientPlayer ? lastFovModifier : 1.0F;
+            smoothedFovModifier = FovRecovery.stepFovModifier(smoothedFovModifier, target);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onComputeFovModifier(ComputeFovModifierEvent event) {
+        lastFovModifier = event.getNewFovModifier();
     }
 
     @SubscribeEvent
@@ -120,7 +143,7 @@ public class ScrollZoomHandler {
         if (player == null) return;
 
         boolean usingSpyglass = player.isUsingItem() && player.getUseItem().is(Items.SPYGLASS);
-        double baseFov = mc.options.fov().get().intValue();
+        double baseFov = naturalBaseFov(mc, event, mc.options.fov().get().intValue());
 
         if (justZoomOwnsFov) {
             if (usingSpyglass) {
@@ -175,21 +198,20 @@ public class ScrollZoomHandler {
                 // remaining difference from normal FOV and halve it per tick.
                 // Cap one rendered frame to one tick so a hitch cannot turn
                 // the final part into a sudden jump.
-                double elapsedSeconds = Math.max(0.0, (now - closingLastUpdateTime) / 1000.0);
+                double elapsedSeconds = (now - closingLastUpdateTime) / 1000.0;
                 closingLastUpdateTime = now;
-                double decaySeconds = Math.min(CLOSING_MAX_STEP_SECONDS, elapsedSeconds);
-                closingFovExcess *= Math.pow(0.5, decaySeconds / CLOSING_HALF_LIFE_SECONDS);
-                double closingFov = baseFov * (1.0 + closingFovExcess);
+                closingFovExcess = FovRecovery.advanceClosingExcess(closingFovExcess, elapsedSeconds);
+                double closingFov = FovRecovery.closingFov(baseFov, closingFovExcess);
                 smoothZoomLevel = 1.0 / (1.0 + closingFovExcess);
-                boolean animationFinished = Math.abs(baseFov - closingFov)
-                        <= CLOSING_FINISHED_DELTA_DEGREES;
-                boolean underlyingSettled = underlyingFov
-                        >= baseFov * CLOSING_UNDERLYING_SETTLED_FRACTION;
+                boolean animationFinished = FovRecovery.isClosingFinished(baseFov, closingFov);
+                boolean underlyingSettled = FovRecovery.isUnderlyingSettled(underlyingFov, baseFov);
                 if (animationFinished && underlyingSettled) {
                     isClosingAnimation = false;
                     closingFovExcess = 0.0;
                     smoothZoomLevel = 1.0;
-                    event.setFOV(baseFov);
+                    // Hand back the value vanilla would have produced on this
+                    // frame instead of snapping to our computed target.
+                    event.setFOV(underlyingFov);
                 } else {
                     event.setFOV(closingFov);
                 }
@@ -275,7 +297,7 @@ public class ScrollZoomHandler {
         double targetZoom;
         if (hit.getType() != HitResult.Type.MISS) {
             double distance = eyePos.distanceTo(Vec3.atCenterOf(hit.getBlockPos()));
-            double baseFov = mc.options.fov().get().intValue();
+            double baseFov = FovRecovery.restingFov(mc.options.fov().get().intValue(), smoothedFovModifier);
             double angularSizeDeg = Math.toDegrees(2.0 * Math.atan(0.5 / distance));
             double targetFov = angularSizeDeg / AUTO_ZOOM_BLOCK_SCREEN_FRACTION;
             targetZoom = baseFov / targetFov;
@@ -292,5 +314,24 @@ public class ScrollZoomHandler {
         autoZoomStartTime = System.currentTimeMillis();
         autoZoomActive = true;
         scrollLocked = true;
+    }
+
+    /**
+     * The FOV the player would see without this mod's spyglass zoom: the
+     * configured FOV times the current smoothed player modifier, plus the
+     * vanilla death and underwater/lava factors. Mirrors {@code getFov()}.
+     */
+    private static double naturalBaseFov(Minecraft mc, ViewportEvent.ComputeFov event, double configuredFov) {
+        double baseFov = FovRecovery.restingFov(configuredFov, smoothedFovModifier);
+        Camera camera = event.getCamera();
+        if (camera.getEntity() instanceof LivingEntity living && living.isDeadOrDying()) {
+            float deathTicks = Math.min((float) living.deathTime + (float) event.getPartialTick(), 20.0F);
+            baseFov /= (1.0F - 500.0F / (deathTicks + 500.0F)) * 2.0F + 1.0F;
+        }
+        FogType fogType = camera.getFluidInCamera();
+        if (fogType == FogType.LAVA || fogType == FogType.WATER) {
+            baseFov *= FovRecovery.waterFovScale(mc.options.fovEffectScale().get());
+        }
+        return baseFov;
     }
 }
