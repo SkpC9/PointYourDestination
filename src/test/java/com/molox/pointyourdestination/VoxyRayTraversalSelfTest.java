@@ -22,6 +22,8 @@ public final class VoxyRayTraversalSelfTest {
         testAirAndUpwardRaysMiss();
         testCoarseOnlyDataFallsBackApproximately();
         testRootLevelFallback();
+        testPartialCoarseGapDoesNotShortCircuit();
+        testFineGapYieldsApproximateCoarseHit();
         System.out.println("VoxyRayTraversalSelfTest: PASS");
     }
 
@@ -98,6 +100,67 @@ public final class VoxyRayTraversalSelfTest {
         assertEqual("root-level fallback root", 3, result.rootLevel());
     }
 
+    /**
+     * Every level-4 section except (0,0,0) is absent from storage while the
+     * finer levels are complete, mirroring Voxy builds (the Neo-Voxy port)
+     * whose coarse sections lag the fine ones. The mixed present/missing
+     * coarse path must not be trusted as an authoritative miss; the ground
+     * below must still be found at level 0.
+     */
+    private static void testPartialCoarseGapDoesNotShortCircuit() {
+        VoxyRayTraversal.SectionSnapshots snapshots = new FlatGround(GROUND_Y, 0, 4) {
+            @Override
+            public long[] get(int level, int sectionX, int sectionY, int sectionZ) {
+                if (level == 4 && !(sectionX == 0 && sectionY == 0 && sectionZ == 0)) {
+                    return null;
+                }
+                return super.get(level, sectionX, sectionY, sectionZ);
+            }
+        };
+        double ox = 0.5;
+        double oy = 100.5;
+        double oz = 0.5;
+        double dx = -0.5;
+        double dy = -0.8;
+        double dz = -0.2;
+        VoxyRayTraversal.Result result = cast(ox, oy, oz, dx, dy, dz, 256.0, snapshots);
+        VoxyRayTraversal.Hit hit = requireHit("partial coarse gap", result);
+        assertEqual("partial coarse gap finest level", 0, hit.level());
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double uy = dy / length;
+        assertClose("partial coarse gap distance", (GROUND_Y + 1.0 - oy) / uy, hit.entryDistance(), 1e-5);
+        double inside = hit.entryDistance() + 1e-3;
+        String expected = "[" + (int) Math.floor(ox + dx / length * inside) + ", " + GROUND_Y + ", "
+                + (int) Math.floor(oz + dz / length * inside) + "]";
+        assertEqual("partial coarse gap target", expected, target(result, ox, oy, oz, dx, dy, dz));
+    }
+
+    /**
+     * The coarse column is stored but the single finer section covering the
+     * ray's column at that depth is absent. The occupied coarse voxel must
+     * still be reported (approximately, one level finer than the coarsest
+     * descent step) instead of being missed.
+     */
+    private static void testFineGapYieldsApproximateCoarseHit() {
+        VoxyRayTraversal.SectionSnapshots snapshots = new FlatGround(GROUND_Y, 0, 4) {
+            @Override
+            public long[] get(int level, int sectionX, int sectionY, int sectionZ) {
+                long[] data = super.get(level, sectionX, sectionY, sectionZ);
+                if (data != null && level == 2 && sectionX == 0 && sectionZ == 0) {
+                    return null;
+                }
+                return data;
+            }
+        };
+        VoxyRayTraversal.Result result = cast(0.5, 70.5, 0.5, 0.0, -1.0, 0.0, 128.0, snapshots);
+        VoxyRayTraversal.Hit hit = requireHit("fine gap approximate", result);
+        assertEqual("fine gap approximate level", 3, hit.level());
+        assertEqual("fine gap approximate scale", 8, hit.blockScale());
+        assertClose("fine gap approximate distance", 0.0, hit.entryDistance(), 1e-7);
+        assertEqual("fine gap approximate target", "[0, 70, 0]",
+                target(result, 0.5, 70.5, 0.5, 0.0, -1.0, 0.0));
+    }
+
     private static VoxyRayTraversal.Result cast(double ox, double oy, double oz,
                                                 double dx, double dy, double dz,
                                                 double maxDistance, int lowestLevel, int groundY) {
@@ -107,12 +170,18 @@ public final class VoxyRayTraversalSelfTest {
     private static VoxyRayTraversal.Result cast(double ox, double oy, double oz,
                                                 double dx, double dy, double dz,
                                                 double maxDistance, int lowestLevel, int groundY, int highestLevel) {
+        return cast(ox, oy, oz, dx, dy, dz, maxDistance, new FlatGround(groundY, lowestLevel, highestLevel));
+    }
+
+    private static VoxyRayTraversal.Result cast(double ox, double oy, double oz,
+                                                double dx, double dy, double dz,
+                                                double maxDistance, VoxyRayTraversal.SectionSnapshots snapshots) {
         double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         return new VoxyRayTraversal(
                 ox, oy, oz, dx / length, dy / length, dz / length,
                 maxDistance,
                 mapping -> (mapping & NON_AIR) == 0L,
-                new FlatGround(groundY, lowestLevel, highestLevel)
+                snapshots
         ).raycast();
     }
 
@@ -157,7 +226,7 @@ public final class VoxyRayTraversalSelfTest {
     }
 
     /** Flat terrain whose highest solid block is {@code groundY}. */
-    private static final class FlatGround implements VoxyRayTraversal.SectionSnapshots {
+    private static class FlatGround implements VoxyRayTraversal.SectionSnapshots {
         private final int groundY;
         private final int lowestLevel;
         private final int highestLevel;

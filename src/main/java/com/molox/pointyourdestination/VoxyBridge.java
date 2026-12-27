@@ -4,6 +4,8 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
+import java.util.Arrays;
+
 import net.minecraft.world.level.Level;
 
 /**
@@ -11,16 +13,24 @@ import net.minecraft.world.level.Level;
  *
  * <p>Voxy is not a compile-time or runtime dependency of this mod. Keeping all
  * Voxy type names out of the compiled class descriptors means the mod still
- * loads when Voxy is absent. The installed Voxy build is a Fabric 1.21.11 jar;
- * Roxy remaps its Minecraft references for NeoForge 1.21.1 at runtime. The
- * handles below only use Voxy's own names and primitive/JDK descriptors.</p>
+ * loads when Voxy is absent. Two Voxy API generations are supported:
+ * official Voxy 0.2.x (e.g. the Fabric 1.21.11 jar that Roxy remaps for
+ * NeoForge 1.21.1 at runtime) exposes {@code WorldSection.copyData()}, while
+ * the Voxy 0.5.x / Neo-Voxy (NHblock714 lineage) port replaced it with a
+ * pooled {@code WorldSection.materialize()}. The bridge binds whichever
+ * exists; for materialize() it takes its own defensive copy so the snapshot
+ * stays valid after the section is released. The handles below only use
+ * Voxy's own names and primitive/JDK descriptors.</p>
  */
 final class VoxyBridge {
     private final MethodHandle ofEngineNullable;
     private final MethodHandle acquireReference;
     private final MethodHandle releaseReference;
     private final MethodHandle acquireSectionIfExists;
+    /** {@code WorldSection.copyData()} when the installed Voxy exposes it; null on the 0.5.x API. */
     private final MethodHandle copySectionData;
+    /** {@code WorldSection.materialize()} fallback for Voxy 0.5.x / Neo-Voxy; null when copyData exists. */
+    private final MethodHandle materializeSection;
     private final MethodHandle releaseSection;
     private final MethodHandle isAirMapping;
 
@@ -56,11 +66,25 @@ final class VoxyBridge {
                         MethodType.methodType(worldSection, int.class, int.class, int.class, int.class))
                 .asType(MethodType.methodType(Object.class, Object.class, int.class, int.class, int.class, int.class));
 
-        this.copySectionData = lookup.findVirtual(
-                        worldSection,
-                        "copyData",
-                        MethodType.methodType(long[].class))
-                .asType(MethodType.methodType(long[].class, Object.class));
+        MethodHandle copyDataHandle = null;
+        MethodHandle materializeHandle = null;
+        try {
+            copyDataHandle = lookup.findVirtual(
+                            worldSection,
+                            "copyData",
+                            MethodType.methodType(long[].class))
+                    .asType(MethodType.methodType(long[].class, Object.class));
+        } catch (NoSuchMethodException e) {
+            // Voxy 0.5.x / Neo-Voxy: copyData() was replaced by a pooled
+            // materialize(); keep the same defensive-copy contract on our side.
+            materializeHandle = lookup.findVirtual(
+                            worldSection,
+                            "materialize",
+                            MethodType.methodType(long[].class))
+                    .asType(MethodType.methodType(long[].class, Object.class));
+        }
+        this.copySectionData = copyDataHandle;
+        this.materializeSection = materializeHandle;
 
         this.releaseSection = lookup.findVirtual(
                         worldSection,
@@ -115,7 +139,13 @@ final class VoxyBridge {
     }
 
     long[] copySectionData(Object section) throws Throwable {
-        return (long[]) this.copySectionData.invokeExact(section);
+        if (this.copySectionData != null) {
+            return (long[]) this.copySectionData.invokeExact(section);
+        }
+        // materialize() hands back the section's live (possibly pooled) array;
+        // copy it so the snapshot survives the section release that follows.
+        long[] live = (long[]) this.materializeSection.invokeExact(section);
+        return Arrays.copyOf(live, live.length);
     }
 
     void releaseSection(Object section) throws Throwable {

@@ -4,13 +4,13 @@
 
 本模组受《塞尔达传说：旷野之息》的望远镜标点启发：手持原版望远镜观察，瞄准目标并按下标点键，即可在视线落点创建航点。除已加载的原版地形外，还支持通过可选的 Voxy 或 Distant Horizons 查询远距离 LOD。
 
-当前版本：**1.2.3**，面向 **Minecraft 1.21.1 / NeoForge**。
+当前版本：**1.2.4**，面向 **Minecraft 1.21.1 / NeoForge**。
 
 ## 功能
 
 - 望远镜准星标点，默认使用鼠标左键。
 - 已加载地形使用原版方块射线。
-- 可选 **Voxy** 远距离 LOD 查询：不需要安装 Distant Horizons。
+- 可选 **Voxy** 远距离 LOD 查询：不需要安装 Distant Horizons；同时兼容官方 Voxy（0.2.x 线）与第三方 Neo-Voxy 移植（0.5.x 线，原生 NeoForge）。
 - 可选 **Distant Horizons** 远距离查询，作为 Voxy 之外的兼容路径。
 - 两者都不安装时仍可正常使用原版近处标点。
 - 可标记/取消标记已加载的存活生物，并显示发光和准星反馈。
@@ -27,16 +27,16 @@
 |---|---|---|
 | Minecraft 1.21.1 + NeoForge | 必需 | 客户端模组 |
 | Xaero's Minimap | 必需 | 已测试 26.6.0；航点写入当前世界/维度 |
-| Voxy | 可选 | 已测试官方 Fabric 0.2.16-beta（Minecraft 1.21.11 构建），通过 Roxy 0.4.2.1 在 NeoForge 上加载 |
+| Voxy | 可选 | 已测试两条线：官方 Fabric 0.2.16-beta（经 Roxy 0.4.2.1 加载）与第三方 Neo-Voxy 0.5.1-beta.1（原生 NeoForge，需 Sodium 0.8.12–0.9.x）。二者 modId 均为 `voxy`，同一整合包只能安装其一 |
 | Distant Horizons | 可选 | 保留兼容路径；没有安装不影响启动 |
 | Just Zoom | 可选 | 已针对 2.1.0 适配；不安装也可正常使用 |
 
-Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组，**未打包在本模组 JAR 中**。其他 Voxy/Roxy 或 Just Zoom 版本可能改变接口，兼容性需单独验证。
+Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组，**未打包在本模组 JAR 中**。本模组通过反射接入 Voxy，兼容保留 `me.cortex.voxy` 公共接口的构建（官方 0.2.x 线与 Neo-Voxy/NHblock714 移植线均已实机验证）；其他 Voxy/Roxy 或 Just Zoom 版本可能改变接口，兼容性需单独验证。
 
 ## 安装
 
 1. 为 Minecraft 1.21.1 安装 NeoForge 和 Xaero's Minimap。
-2. 将 `point_your_destination-1.2.3.jar` 放入整合包的 `mods` 目录。
+2. 将 `point_your_destination-1.2.4.jar` 放入整合包的 `mods` 目录。
 3. 如需远距离标点，安装 Voxy（及其 Roxy 桥接）或 Distant Horizons。
 4. 重启游戏。可在 `Mods → Point Your Destination → Config` 中调整设置。
 
@@ -70,6 +70,7 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 - 同时存在可用后端时优先尝试 Voxy；Voxy 不可用时可回退 Distant Horizons。
 - Voxy 0 级命中是 1 格粒度的方块位置；更高等级是粗体素近似位置，可能受 LOD 分辨率和缓存覆盖影响。
 - LOD 只描述地形体素，不保存单独的生物、掉落物或方块实体。当前版本按“非空气体素”判定，因此水面、树叶、草和透明方块也可能被命中。
+- 粗层 LOD 尚未写入而细层已写入时（例如刚切换 Voxy 实现、新世界或清过 Voxy 缓存），查询会自动下探到已有数据的更细层，不会因此漏标；沿射线所有层都无数据时才报“无效的标记地点”。
 - Distant Horizons 的远距离射线仍可能较慢；Voxy 查询走本地 LOD 快照，实际耗时取决于已加载数据、磁盘/缓存状态与硬件。
 
 ### Just Zoom 共存
@@ -98,7 +99,7 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 ## 常见问题
 
 **为什么远处没有创建航点？**
-确认目标在已加载或 Voxy/DH 已缓存的地形上；刚进入世界或 LOD 尚未写入时可能查询不到。正式版不会为正常标点输出逐次诊断；只有初始化、查询或保存异常时才会在日志留下 `WARN`/`ERROR`。
+确认目标在已加载或 Voxy/DH 已缓存的地形上；刚进入世界或 LOD 尚未写入时可能查询不到。1.2.4 起，粗层 LOD 缺失但细层已写入的情况会自动下探更细层命中，不再漏标；沿射线所有层都无数据时仍会判空。正式版不会为正常标点输出逐次诊断；只有初始化、查询或保存异常时才会在日志留下 `WARN`/`ERROR`。
 
 **为什么临时航点重启后不见了？**
 这是 Xaero 临时类型的原生行为。需要跨存档保留请选择“目的地”。
@@ -128,12 +129,12 @@ Voxy、Roxy、Distant Horizons、Just Zoom、Xaero's Minimap 都是独立模组�
 ## 许可与致谢
 
 - 原项目 Point Your Destination! 由 MoloX 创建；本 fork 在其基础上增加可选 Voxy 支持、配置项与兼容性改进。
-- Voxy 由 Cortex 开发；Roxy 由 RasaNovum 开发；Just Zoom 由 Keksuccino 开发。本项目没有内置或再分发这些模组的代码或资源。
+- Voxy 由 Cortex 开发；Neo-Voxy 移植由 JohnSnow 维护（基于 NHblock714 的 NeoForge 移植线）；Roxy 由 RasaNovum 开发；Just Zoom 由 Keksuccino 开发。本项目没有内置或再分发这些模组的代码或资源。
 - 上游源码的许可声明存在歧义：Gradle 元数据写有 MIT，但上游仓库没有覆盖项目源码的独立 LICENSE 文件，只包含 NeoForge MDK 的模板许可。公开发布或再分发本 fork 的二进制前，请先核实并补齐上游许可授权；不要默认本项目代码可自由再分发。
 
 ## English quick start
 
-**Point Your Destination! 1.2.3** adds spyglass waypoint marking for Minecraft 1.21.1 / NeoForge with optional Voxy or Distant Horizons LOD lookup. Xaero's Minimap is required.
+**Point Your Destination! 1.2.4** adds spyglass waypoint marking for Minecraft 1.21.1 / NeoForge with optional Voxy or Distant Horizons LOD lookup. Xaero's Minimap is required. Voxy lookup works with both the official Voxy line (0.2.x, e.g. a Fabric build loaded via Roxy) and third-party Neo-Voxy ports (0.5.x, native NeoForge); install one of them, not both.
 
 1. Install the jar in `mods` with Xaero's Minimap, plus optional Voxy/Roxy or Distant Horizons.
 2. Hold right-click with a vanilla spyglass, aim, and left-click (the configurable mark key) to create a Xaero waypoint.

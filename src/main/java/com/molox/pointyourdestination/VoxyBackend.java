@@ -204,7 +204,7 @@ final class VoxyBackend {
             try {
                 return this.access.copySectionData(section);
             } catch (Throwable t) {
-                throw new IllegalStateException("Voxy WorldSection.copyData failed", t);
+                throw new IllegalStateException("Voxy WorldSection data copy failed", t);
             } finally {
                 try {
                     this.access.releaseSection(section);

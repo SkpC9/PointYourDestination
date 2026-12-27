@@ -17,6 +17,13 @@ import java.util.function.LongPredicate;
  * occupied, so this descent does not miss fine terrain. If no finer section
  * data at all is available along the path through that voxel, the occupied
  * coarse voxel is returned as an explicitly approximate hit instead.</p>
+ *
+ * <p>A section Voxy reports as absent ({@code null}) means "no data stored
+ * here", not confirmed air, so any gap along one level makes a no-hit at that
+ * level untrustworthy: the caller retries the next finer root level instead.
+ * Some Voxy builds (e.g. the Neo-Voxy port) keep fine sections while coarser
+ * ones lag behind, and trusting a mixed present/missing coarse path as final
+ * would miss terrain that is rendered but not yet stored coarsely.</p>
  */
 final class VoxyRayTraversal {
     static final int MAX_LOD_LEVEL = 4;
@@ -128,8 +135,8 @@ final class VoxyRayTraversal {
         double deltaZ = this.directionZ == 0.0 ? Double.POSITIVE_INFINITY : scale / Math.abs(this.directionZ);
 
         double entryDistance = startDistance;
-        boolean sawSnapshot = false;
         boolean sawMissingSnapshot = false;
+        Hit approximateHit = null;
 
         while (true) {
             this.stats.visitedCells++;
@@ -137,7 +144,6 @@ final class VoxyRayTraversal {
             if (section == null) {
                 sawMissingSnapshot = true;
             } else {
-                sawSnapshot = true;
                 int index = ((voxelY & 31) << 10) | ((voxelZ & 31) << 5) | (voxelX & 31);
                 long mapping = section[index];
                 if (!this.isAir.test(mapping)) {
@@ -150,10 +156,11 @@ final class VoxyRayTraversal {
                     if (finer.hit() != null) {
                         return finer;
                     }
-                    if (finer.missingData()) {
-                        // There is a coarse voxel here but no finer section data
-                        // along this path. Return the coarse voxel as approximate.
-                        return new TraceResult(new Hit(level, voxelX, voxelY, voxelZ, entryDistance, mapping), true);
+                    if (finer.missingData() && approximateHit == null) {
+                        // There is a coarse voxel here but the finer data along
+                        // this path gapped. Keep it as a fallback hit and keep
+                        // stepping: an exact finer hit elsewhere beats it.
+                        approximateHit = new Hit(level, voxelX, voxelY, voxelZ, entryDistance, mapping);
                     }
                 }
             }
@@ -178,10 +185,15 @@ final class VoxyRayTraversal {
             }
             entryDistance = nextBoundary;
         }
-        // Empty sections may not be materialized. Treat nulls as missing only
-        // when the whole sub-ray saw no snapshot at this level at all; otherwise
-        // at least some level data was present and the sampled cells were air.
-        return new TraceResult(null, sawMissingSnapshot && !sawSnapshot);
+        // A null snapshot means "this section holds no data" (Voxy's
+        // acquireIfExists reports absent or unreadable sections as null rather
+        // than confirmed air), so any gap along this level makes a no-hit here
+        // untrustworthy: report missing so the caller retries a finer root
+        // level where the data may still exist.
+        if (approximateHit != null) {
+            return new TraceResult(approximateHit, false);
+        }
+        return new TraceResult(null, sawMissingSnapshot);
     }
 
     private long[] snapshot(int level, int voxelX, int voxelY, int voxelZ) {
